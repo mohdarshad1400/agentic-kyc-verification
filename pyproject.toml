@@ -15,6 +15,7 @@ dependencies = [
     "uvicorn[standard]>=0.30",
     "pydantic>=2.7",
     "pydantic-settings>=2.3",
+    "azure-ai-documentintelligence>=1.0",
 ]
 
 [project.optional-dependencies]
