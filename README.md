@@ -9,7 +9,7 @@ reviewer.
 > The original code is proprietary, so this version is written from scratch. It uses
 > synthetic sample documents only; no real identity documents are used or stored.
 
-**Status:** 🚧 In progress: setup, document schemas and OCR done; agents coming next.
+**Status:** 🚧 In progress: setup, document schemas, OCR and classification done; extraction, validation and routing coming next.
 
 ## Planned architecture
 
@@ -47,6 +47,24 @@ Three document types, each with a Pydantic schema of the fields the extraction a
 **Privacy.** ID numbers are logged only in masked form (last four characters), OCR text never
 goes to the logs, and the repo uses synthetic documents only.
 
+## Agents
+
+**Classification agent.** Decides whether each document is an identity proof, an address proof,
+an onboarding form, or unknown. The model does not give a confidence number, because a number
+it makes up cannot be checked. Instead it must quote the words that made it decide (for example
+"Electricity Bill"), and the code checks that the quote really appears in the OCR text. If it
+does not, the document becomes unknown and goes to a person. Empty text and model failures also
+give unknown, so nothing is guessed. Only the start of each document is sent, because the title
+and header are enough to tell the type, which keeps long bank statements cheap.
+
+| OCR text starts with | Model says | Evidence in text? | Result |
+|---|---|---|---|
+| "Electricity Bill for November ..." | address_proof, "Electricity Bill" | ✅ | address_proof |
+| "Electricity Bill for November ..." | identity_proof, "Passport of India" | ❌ | unknown → human review |
+| "blurry" (too little text) | not called | | unknown → human review |
+
+*Illustrative examples with synthetic text.*
+
 ## Tech stack
 
 Python · LangGraph · LangChain · Azure OpenAI · Azure AI Search · Azure Document Intelligence ·
@@ -76,8 +94,9 @@ make run
 
 ```
 src/kyc_pipeline/
+├── agents/       # case state and agents
 ├── api/          # FastAPI app and routes
-├── core/         # logging and shared utilities
+├── core/         # logging, LLM factory
 ├── documents/    # document types, field schemas, OCR
 └── config.py     # typed settings, grouped per Azure service
 tests/
