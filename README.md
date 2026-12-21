@@ -9,7 +9,7 @@ reviewer.
 > The original code is proprietary, so this version is written from scratch. It uses
 > synthetic sample documents only; no real identity documents are used or stored.
 
-**Status:** 🚧 In progress: setup, document schemas, OCR and classification done; extraction, validation and routing coming next.
+**Status:** 🚧 In progress: setup, document schemas, OCR, classification and extraction done; validation and routing coming next.
 
 ## Planned architecture
 
@@ -64,6 +64,31 @@ and header are enough to tell the type, which keeps long bank statements cheap.
 | "blurry" (too little text) | not called | | unknown → human review |
 
 *Illustrative examples with synthetic text.*
+
+**Extraction agent.** Fills the schema for each classified document. The model returns
+(field, value) pairs copied from the text, and the code checks every pair before keeping it:
+
+1. The field must belong to that document's schema. Other names are ignored.
+2. The value must appear in the OCR text (ignoring case, spaces and punctuation). A value the
+   model made up is dropped.
+3. The value must pass the schema's cleaning rules. Fields are checked one at a time, so one
+   unreadable date does not throw away the name and ID number.
+
+A dropped field is listed in `extraction_issues` (field name and reason, never the value) and
+shows up as missing, so the case goes to human review. Unknown documents are skipped, and a
+failed model call leaves the fields empty instead of stopping the case.
+
+| Field | Model returns | In text? | Result |
+|---|---|---|---|
+| full_name | "TEST USER" | ✅ | `Test User` |
+| id_number | "ZZZZZ9999Z" | ❌ | dropped → missing |
+| date_of_birth | "1st Jan 1990" | ✅ | unreadable format → missing |
+
+*Illustrative examples with synthetic text.*
+
+The text check catches made-up values, not a real value put in the wrong field (for example the
+issue date returned as the date of birth). The validation agent, which compares documents with
+each other, is where some of those get caught.
 
 ## Tech stack
 
