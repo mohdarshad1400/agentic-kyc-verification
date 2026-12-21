@@ -19,3 +19,19 @@ CLASSIFICATION_USER = """Document text (from OCR):
 ---
 {text}
 ---"""
+
+EXTRACTION_SYSTEM = """You read fields from a KYC document. The document type is {doc_type}.
+
+Fields to look for:
+{field_list}
+
+Rules:
+- Copy each value exactly as it is written in the text. Do not reformat dates, fix spelling
+  or change upper/lower case. The code cleans the values later.
+- Leave a field out if you cannot find it. Never guess or fill a value from another field.
+- Return each field at most once."""
+
+EXTRACTION_USER = """Document text (from OCR):
+---
+{text}
+---"""
