@@ -18,6 +18,8 @@ dependencies = [
     "azure-ai-documentintelligence>=1.0",
     "langchain-core>=0.3",
     "langchain-openai>=0.2",
+    "openai>=1.40",
+    "azure-search-documents>=11.6",
 ]
 
 [project.optional-dependencies]
