@@ -9,7 +9,7 @@ reviewer.
 > The original code is proprietary, so this version is written from scratch. It uses
 > synthetic sample documents only; no real identity documents are used or stored.
 
-**Status:** 🚧 In progress: setup, document schemas, OCR, classification and extraction done; validation and routing coming next.
+**Status:** 🚧 In progress: setup, document schemas, OCR, classification, extraction and rule search done; validation and routing coming next.
 
 ## Planned architecture
 
@@ -90,6 +90,28 @@ The text check catches made-up values, not a real value put in the wrong field (
 issue date returned as the date of birth). The validation agent, which compares documents with
 each other, is where some of those get caught.
 
+## Compliance rules
+
+The validation agent checks documents against KYC rules, which live in an Azure AI Search index.
+`sample_rules/kyc_rules.json` is a **sample policy written for this repo** (not a regulator's
+text); a real deployment would load its own approved policy in the same format.
+
+- **One rule = one search document.** Rules are a few sentences long, so there is no chunking.
+  Splitting a rule could separate a condition from its exception.
+- **Hybrid search.** One query runs keyword (BM25) and vector search together, Azure merges them
+  with Reciprocal Rank Fusion, and the semantic ranker re-scores the top 50. Keyword search finds
+  exact terms like "PAN"; vector search finds "dated within the last 3 months" for the question
+  "how old can a utility bill be".
+- **Filtered by document type.** Each rule lists the document types it applies to, so a search
+  for an address proof only returns address proof rules.
+- **The file is the source of truth.** Rules are reviewed in a pull request like code. Ingestion
+  validates the whole file first (a broken file changes nothing), uploads, and only then deletes
+  rules that were removed from the file, so a failed run never leaves the index empty.
+
+```bash
+python -m kyc_pipeline.rules sample_rules/kyc_rules.json
+```
+
 ## Tech stack
 
 Python · LangGraph · LangChain · Azure OpenAI · Azure AI Search · Azure Document Intelligence ·
@@ -123,7 +145,9 @@ src/kyc_pipeline/
 ├── api/          # FastAPI app and routes
 ├── core/         # logging, LLM factory
 ├── documents/    # document types, field schemas, OCR
+├── rules/        # compliance rules: loading, Azure AI Search index, hybrid search
 └── config.py     # typed settings, grouped per Azure service
 tests/
+sample_rules/     # sample KYC policy used to demo rule search
 data/             # local synthetic documents (git-ignored)
 ```
