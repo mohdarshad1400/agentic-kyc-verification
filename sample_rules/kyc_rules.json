@@ -56,6 +56,14 @@
     "source": "Sample KYC policy (written for this repo)"
   },
   {
+    "rule_id": "KYC-ADR-004",
+    "title": "Address proof must show name, address and postal code",
+    "text": "An address proof is accepted only if the customer's name, the address and the postal code can all be read. If any of them is missing or unreadable, the case goes to manual review.",
+    "applies_to": ["address_proof"],
+    "category": "completeness",
+    "source": "Sample KYC policy (written for this repo)"
+  },
+  {
     "rule_id": "KYC-FRM-001",
     "title": "Onboarding form must be signed",
     "text": "The customer onboarding form must carry the customer's signature. An unsigned form is returned to the customer.",
@@ -80,6 +88,14 @@
     "source": "Sample KYC policy (written for this repo)"
   },
   {
+    "rule_id": "KYC-FRM-004",
+    "title": "Onboarding form must be filled in completely",
+    "text": "The onboarding form must show the customer's full name, date of birth, address and the ID number they are declaring. A form with any of these missing goes to manual review.",
+    "applies_to": ["onboarding_form"],
+    "category": "completeness",
+    "source": "Sample KYC policy (written for this repo)"
+  },
+  {
     "rule_id": "KYC-GEN-001",
     "title": "Minimum age for an individual account",
     "text": "The customer must be at least 18 years old on the date the case is submitted, based on the date of birth on the identity proof.",
@@ -93,6 +109,14 @@
     "text": "If a document is blurry, cut off or has low OCR confidence, its fields are not trusted. The case goes to manual review, and the reviewer may ask for a clearer copy.",
     "applies_to": ["identity_proof", "address_proof", "onboarding_form"],
     "category": "quality",
+    "source": "Sample KYC policy (written for this repo)"
+  },
+  {
+    "rule_id": "KYC-GEN-003",
+    "title": "A case needs all three documents",
+    "text": "Every case needs one identity proof, one address proof and the onboarding form. A case with a missing document, or with a document whose type cannot be identified, goes to manual review.",
+    "applies_to": ["identity_proof", "address_proof", "onboarding_form"],
+    "category": "completeness",
     "source": "Sample KYC policy (written for this repo)"
   }
 ]
