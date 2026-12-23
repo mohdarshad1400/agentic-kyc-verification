@@ -35,7 +35,8 @@ SEMANTIC_CONFIG = "rules-semantic"
 
 def build_index(name: str, embedding_dimensions: int) -> SearchIndex:
     fields = [
-        SimpleField(name="rule_id", type=SearchFieldDataType.String, key=True),
+        # filterable, so a search can leave out rules that code already checks
+        SimpleField(name="rule_id", type=SearchFieldDataType.String, key=True, filterable=True),
         SearchableField(name="title", type=SearchFieldDataType.String),
         SearchableField(name="text", type=SearchFieldDataType.String, analyzer_name="en.microsoft"),
         SimpleField(

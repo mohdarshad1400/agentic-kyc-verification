@@ -30,6 +30,7 @@ def test_index_schema():
     fields = {f.name: f for f in index.fields}
 
     assert fields["rule_id"].key
+    assert fields["rule_id"].filterable
     assert fields["applies_to"].filterable
     assert fields["text_vector"].vector_search_dimensions == 3072
     assert index.semantic_search.default_configuration_name == SEMANTIC_CONFIG
@@ -84,6 +85,16 @@ def test_remove_stale_does_nothing_when_index_matches_file():
 def test_build_filter():
     assert build_filter(None) is None
     assert build_filter(DocumentType.ADDRESS_PROOF) == "applies_to/any(t: t eq 'address_proof')"
+
+
+def test_build_filter_can_exclude_rules():
+    assert build_filter(DocumentType.ADDRESS_PROOF, frozenset({"KYC-ADR-001", "KYC-ADR-003"})) == (
+        "applies_to/any(t: t eq 'address_proof') "
+        "and not search.in(rule_id, 'KYC-ADR-001,KYC-ADR-003', ',')"
+    )
+    assert build_filter(None, frozenset({"KYC-ADR-001"})) == (
+        "not search.in(rule_id, 'KYC-ADR-001', ',')"
+    )
 
 
 def test_search_runs_hybrid_query_with_semantic_ranker():

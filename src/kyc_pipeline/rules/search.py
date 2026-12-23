@@ -30,11 +30,20 @@ class Embedder(Protocol):
     def embed(self, texts: list[str]) -> list[list[float]]: ...
 
 
-def build_filter(doc_type: DocumentType | None) -> str | None:
-    """Only rules for this document type. DocumentType values are fixed, so no escaping."""
-    if doc_type is None:
-        return None
-    return f"applies_to/any(t: t eq '{doc_type.value}')"
+def build_filter(
+    doc_type: DocumentType | None, exclude_ids: frozenset[str] = frozenset()
+) -> str | None:
+    """Only rules for this document type, minus the excluded rule IDs.
+
+    DocumentType values and rule IDs (checked by a pattern) contain no quotes or
+    commas, so they are safe to put in the filter as they are.
+    """
+    parts = []
+    if doc_type is not None:
+        parts.append(f"applies_to/any(t: t eq '{doc_type.value}')")
+    if exclude_ids:
+        parts.append(f"not search.in(rule_id, '{','.join(sorted(exclude_ids))}', ',')")
+    return " and ".join(parts) or None
 
 
 class RuleSearch:
@@ -52,7 +61,11 @@ class RuleSearch:
         return cls(client, embedder)
 
     def search(
-        self, query: str, doc_type: DocumentType | None = None, top: int = 5
+        self,
+        query: str,
+        doc_type: DocumentType | None = None,
+        top: int = 5,
+        exclude_ids: frozenset[str] = frozenset(),
     ) -> list[RuleHit]:
         vector = self._embedder.embed([query])[0]
         results = self._client.search(
@@ -64,7 +77,7 @@ class RuleSearch:
                     fields="text_vector",
                 )
             ],
-            filter=build_filter(doc_type),
+            filter=build_filter(doc_type, exclude_ids),
             query_type=QueryType.SEMANTIC,
             semantic_configuration_name=SEMANTIC_CONFIG,
             top=top,
