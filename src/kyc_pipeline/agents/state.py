@@ -5,6 +5,7 @@ bill and the onboarding form). Agents work on the whole case, because the valida
 step has to compare documents with each other.
 """
 
+from datetime import date
 from typing import TypedDict
 
 from pydantic import BaseModel
@@ -16,6 +17,7 @@ from kyc_pipeline.documents.models import (
     OCRResult,
     OnboardingForm,
 )
+from kyc_pipeline.validation.models import Finding
 
 ExtractedFields = IdentityProof | AddressProof | OnboardingForm
 
@@ -34,4 +36,9 @@ class CaseDocument(BaseModel):
 
 class KYCState(TypedDict, total=False):
     case_id: str
+    # Date the case was submitted. Age, expiry and "within 3 months" are measured from
+    # this date, not from today, so re-running an old case gives the same result.
+    submitted_on: date
     documents: list[CaseDocument]
+    # Filled by the validation agent
+    findings: list[Finding]

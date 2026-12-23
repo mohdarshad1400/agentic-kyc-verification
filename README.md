@@ -9,7 +9,7 @@ reviewer.
 > The original code is proprietary, so this version is written from scratch. It uses
 > synthetic sample documents only; no real identity documents are used or stored.
 
-**Status:** 🚧 In progress: setup, document schemas, OCR, classification, extraction and rule search done; validation and routing coming next.
+**Status:** 🚧 In progress: setup, document schemas, OCR, classification, extraction, rule search and validation done; routing and the full graph coming next.
 
 ## Planned architecture
 
@@ -90,6 +90,34 @@ The text check catches made-up values, not a real value put in the wrong field (
 issue date returned as the date of birth). The validation agent, which compares documents with
 each other, is where some of those get caught.
 
+**Validation agent.** Checks the case against the KYC policy, with a clear split of who decides:
+
+- **Code checks every rule with an exact answer:** expired ID, age under 18, PAN and Aadhaar
+  format, address proof older than 3 months, unsigned form, missing fields, low OCR confidence,
+  and whether name, date of birth and ID number match across documents. Only these checks can
+  **fail** a case. Dates are measured from the case's submission date, not today, so re-running
+  an old case gives the same result.
+- **The model reviews the rules that need judgement**, for example "is this an accepted kind of
+  address proof?". Those rules are found with hybrid search on the rules index, filtered by
+  document type and leaving out the rules code already checks.
+- **The model can only send a case to review.** It cannot fail a case or clear a problem the code
+  found. Its finding is kept only if it cites a rule that was actually retrieved and a document
+  that is in the case. It sees the extracted fields with ID numbers masked, never the OCR text.
+- If the rule search or the model fails, the case gets a review finding instead of passing
+  quietly.
+
+| Case | Finding | Who decides | Severity |
+|---|---|---|---|
+| ID card expiry date before submission | KYC-ID-002 | code | fail |
+| Name on bill "Other Person", on ID "Test User" | KYC-ADR-003 | code | review |
+| Bill from a mobile phone company | KYC-ADR-002 | model | review |
+| Model cites a rule that was not retrieved | dropped | code | — |
+
+*Illustrative examples with synthetic data.*
+
+Findings never contain field values (names, ID numbers, dates), only what is wrong, so they are
+safe to log and store.
+
 ## Compliance rules
 
 The validation agent checks documents against KYC rules, which live in an Azure AI Search index.
@@ -146,6 +174,7 @@ src/kyc_pipeline/
 ├── core/         # logging, LLM factory
 ├── documents/    # document types, field schemas, OCR
 ├── rules/        # compliance rules: loading, Azure AI Search index, hybrid search
+├── validation/   # deterministic rule checks and findings
 └── config.py     # typed settings, grouped per Azure service
 tests/
 sample_rules/     # sample KYC policy used to demo rule search
