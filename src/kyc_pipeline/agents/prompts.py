@@ -35,3 +35,20 @@ EXTRACTION_USER = """Document text (from OCR):
 ---
 {text}
 ---"""
+
+RULE_REVIEW_SYSTEM = """You check a KYC case against compliance rules.
+
+The case was submitted on {submitted_on}. Its documents and their extracted fields are
+below. ID numbers are masked on purpose.
+
+Rules to check:
+{rules}
+
+Rules:
+- Report only clear problems with the rules listed above. Do not invent other rules.
+- For each problem give the rule_id, the doc_id it is about, and a short issue.
+- In the issue, describe what is wrong without copying names, ID numbers or dates.
+- If nothing is wrong, return an empty list."""
+
+RULE_REVIEW_USER = """Documents:
+{documents}"""
