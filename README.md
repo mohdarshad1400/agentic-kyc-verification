@@ -2,26 +2,28 @@
 
 A multi-agent system that checks KYC documents (identity proof, address proof and customer
 onboarding forms). Four LangGraph agents classify each document, extract its fields, validate
-them against KYC and compliance rules, and either auto-approve the case or send it to a human
-reviewer.
+them against KYC and compliance rules, and then approve the case, reject it, or pause it for a
+human reviewer.
 
 > **Note:** This is my personal re-implementation of a system I built at Oranix Technologies.
 > The original code is proprietary, so this version is written from scratch. It uses
 > synthetic sample documents only; no real identity documents are used or stored.
 
-**Status:** 🚧 In progress: setup, document schemas, OCR, classification, extraction, rule search and validation done; routing and the full graph coming next.
+**Status:** 🚧 In progress: all four agents, rule search and the LangGraph case graph with human review are done; the API, case storage and MCP tools are coming next.
 
-## Planned architecture
+## Architecture
 
 ```mermaid
 flowchart LR
-    D[Scanned document] --> OCR[Azure Document Intelligence<br/>OCR]
+    D[Scanned documents] --> OCR[Azure Document Intelligence<br/>OCR]
     OCR --> C[Classification Agent]
     C --> E[Extraction Agent<br/>Pydantic schemas]
-    E --> V[Validation Agent<br/>RAG over KYC rules]
+    E --> V[Validation Agent<br/>code checks + rule search]
     V --> R{Routing Agent}
-    R -- valid --> A[Auto-approve]
-    R -- incomplete or mismatched --> H[Human review]
+    R -- no findings --> A[Approved]
+    R -- only failed rules --> X[Rejected]
+    R -- needs a person --> H[Human review<br/>graph pauses]
+    H --> F[Final decision]
 ```
 
 ## Documents
@@ -118,6 +120,29 @@ each other, is where some of those get caught.
 Findings never contain field values (names, ID numbers, dates), only what is wrong, so they are
 safe to log and store.
 
+**Routing agent.** Plain code, no model call, so the same findings always give the same decision:
+no findings → approved; only failed rules → rejected (the customer is asked for valid documents);
+any review finding → a person decides. Review wins over fail because a failed rule can rest on a
+misread value: an "expired" ID read from a blurry scan should be checked before rejecting.
+
+**Human review.** The case graph pauses with LangGraph's `interrupt()`, and the checkpointer saves
+the case state under the case ID, so a case can wait for a reviewer across server restarts. The
+reviewer sees the findings and document list (no field values) and answers with
+`approved`/`rejected`, their name and a note. Approving a case with a failed rule needs a note
+for the audit trail. A bad answer does not fail the run; the node asks again with the error, and
+the case stays paused.
+
+## Case graph
+
+```
+START → classify → extract → validate → route ─┬─ approved / rejected ──→ finalize → END
+                                               └─ needs review → human_review ─┘
+```
+
+A fixed pipeline, not a supervisor: every case needs the same steps in the same order, so there
+is nothing for a model to plan. The only branch is after routing. Classes loaded back from a
+checkpoint are limited to an allow-list of the project's own models.
+
 ## Compliance rules
 
 The validation agent checks documents against KYC rules, which live in an Azure AI Search index.
@@ -169,7 +194,7 @@ make run
 
 ```
 src/kyc_pipeline/
-├── agents/       # case state and agents
+├── agents/       # case state, the four agents, human review, case graph
 ├── api/          # FastAPI app and routes
 ├── core/         # logging, LLM factory
 ├── documents/    # document types, field schemas, OCR
