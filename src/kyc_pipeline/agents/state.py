@@ -6,10 +6,11 @@ step has to compare documents with each other.
 """
 
 from datetime import date
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 from pydantic import BaseModel
 
+from kyc_pipeline.agents.decisions import CaseStatus, ReviewDecision, RoutingDecision
 from kyc_pipeline.documents.models import (
     AddressProof,
     DocumentType,
@@ -42,3 +43,8 @@ class KYCState(TypedDict, total=False):
     documents: list[CaseDocument]
     # Filled by the validation agent
     findings: list[Finding]
+    # Filled by routing, the human reviewer (only for review cases) and the last step
+    decision: RoutingDecision
+    review: ReviewDecision
+    final_status: CaseStatus
+    decided_by: Literal["system", "reviewer"]
