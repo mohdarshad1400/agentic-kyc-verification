@@ -9,7 +9,7 @@ human reviewer.
 > The original code is proprietary, so this version is written from scratch. It uses
 > synthetic sample documents only; no real identity documents are used or stored.
 
-**Status:** 🚧 In progress: all four agents, rule search and the LangGraph case graph with human review are done; the API, case storage and MCP tools are coming next.
+**Status:** 🚧 In progress: agents, case graph with human review, API, Postgres case storage and MCP tools are done; first release coming next.
 
 ## Architecture
 
@@ -47,7 +47,9 @@ Three document types, each with a Pydantic schema of the fields the extraction a
   is kept, so a blurry scan can be sent to a person instead of trusting its fields.
 
 **Privacy.** ID numbers are logged only in masked form (last four characters), OCR text never
-goes to the logs, and the repo uses synthetic documents only.
+goes to the logs, and the repo uses synthetic documents only. Uploaded files are written to a
+temporary folder that is deleted after OCR. The case checkpoint (which holds OCR text and
+fields) is deleted when the case closes; only the summary row without field values is kept.
 
 ## Agents
 
@@ -165,10 +167,55 @@ text); a real deployment would load its own approved policy in the same format.
 python -m kyc_pipeline.rules sample_rules/kyc_rules.json
 ```
 
+## API
+
+| Method | Path | What it does |
+|---|---|---|
+| `POST` | `/cases` | Upload 1–10 documents (PDF/PNG/JPG/TIFF). Runs OCR and the case graph, returns the case |
+| `GET` | `/cases/{case_id}` | Status, findings (rule IDs, no values) and who decided |
+| `GET` | `/reviews` | Cases waiting for a person, oldest first |
+| `POST` | `/cases/{case_id}/review` | Reviewer's answer: `{"reviewer", "decision": "approved" \| "rejected", "note"}` |
+
+- **Case states:** `processing` → `approved` / `rejected` by the system, or `needs_review` →
+  `reviewing` → `approved` / `rejected` by a person, or `failed` if a service crashed.
+- **Two reviewers at once:** the review endpoint first moves the case from `needs_review` to
+  `reviewing` with one conditional `UPDATE`. Only one request can win; the other gets `409`.
+- **Invalid answer** (for example approving a failed rule without a note) returns `422`, and the
+  case stays in the queue.
+- **Postgres holds two things:** a `kyc_cases` table with one summary row per case, and the
+  LangGraph checkpoints, so a paused case survives a server restart (tested against a real
+  Postgres in CI).
+- **No authentication in this rebuild.** In a real deployment the routes sit behind the company
+  login, and the reviewer name comes from the signed-in user, not from the request body.
+
+## MCP tools
+
+`python -m kyc_pipeline.mcp_server` starts an MCP server over stdio, so an AI assistant can look
+up KYC cases and policy:
+
+| Tool | Returns |
+|---|---|
+| `get_case` | Status, findings and decision of one case |
+| `list_review_queue` | Cases waiting for a reviewer |
+| `search_kyc_rules` | Policy rules from hybrid search, optionally for one document type |
+
+**All tools are read-only, and there is no approve or reject tool.** The human review step
+exists so that a person makes the decision; an "approve" tool would let an AI agent skip that.
+
+Example client config:
+
+```json
+{
+  "mcpServers": {
+    "kyc": { "command": "python", "args": ["-m", "kyc_pipeline.mcp_server"] }
+  }
+}
+```
+
 ## Tech stack
 
 Python · LangGraph · LangChain · Azure OpenAI · Azure AI Search · Azure Document Intelligence ·
-Pydantic · FastAPI · PostgreSQL · Docker
+Pydantic · FastAPI · PostgreSQL · MCP · Docker
 
 ## Running locally
 
@@ -181,6 +228,10 @@ pip install -e ".[dev]"
 pytest -q
 uvicorn kyc_pipeline.api.main:app --reload
 ```
+
+Postgres tests are skipped unless `TEST_DATABASE_URL` is set; CI sets it and runs them against
+a Postgres 16 service. The full stack (API + Postgres) runs with `docker compose up --build`
+after copying `.env.example` to `.env` and filling in the Azure values.
 
 **Linux / macOS**
 
@@ -195,11 +246,13 @@ make run
 ```
 src/kyc_pipeline/
 ├── agents/       # case state, the four agents, human review, case graph
-├── api/          # FastAPI app and routes
+├── api/          # FastAPI app, case and review routes
+├── cases/        # case records (Postgres), case service, wiring of the real services
 ├── core/         # logging, LLM factory
 ├── documents/    # document types, field schemas, OCR
 ├── rules/        # compliance rules: loading, Azure AI Search index, hybrid search
 ├── validation/   # deterministic rule checks and findings
+├── mcp_server.py # read-only MCP tools
 └── config.py     # typed settings, grouped per Azure service
 tests/
 sample_rules/     # sample KYC policy used to demo rule search
