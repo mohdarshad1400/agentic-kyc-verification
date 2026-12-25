@@ -4,7 +4,7 @@ from kyc_pipeline.agents.classification import (
     evidence_in_text,
 )
 from kyc_pipeline.documents.models import DocumentType
-from tests.agents.fakes import FORM_TEXT, ID_CARD_TEXT, UTILITY_BILL_TEXT, SequenceLLM, doc
+from tests.agents.mocks import FORM_TEXT, ID_CARD_TEXT, UTILITY_BILL_TEXT, SequenceLLM, doc
 
 
 def out(doc_type: str, evidence: str) -> ClassificationOutput:

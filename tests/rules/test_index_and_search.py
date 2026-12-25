@@ -5,7 +5,7 @@ from kyc_pipeline.rules.embedder import AzureOpenAIEmbedder
 from kyc_pipeline.rules.index import SEMANTIC_CONFIG, RulesIndexer, build_index
 from kyc_pipeline.rules.models import ComplianceRule
 from kyc_pipeline.rules.search import RuleSearch, build_filter
-from tests.rules.fakes import FakeEmbedder, FakeIndexClient, FakeOpenAIClient, FakeSearchClient
+from tests.rules.mocks import MockEmbedder, MockIndexClient, MockOpenAIClient, MockSearchClient
 
 
 def make_rule(rule_id: str) -> ComplianceRule:
@@ -18,8 +18,8 @@ def make_rule(rule_id: str) -> ComplianceRule:
     )
 
 
-def make_indexer(client: FakeSearchClient, batch_size: int = 500) -> RulesIndexer:
-    return RulesIndexer(FakeIndexClient(), client, "kyc-rules", 3, batch_size=batch_size)
+def make_indexer(client: MockSearchClient, batch_size: int = 500) -> RulesIndexer:
+    return RulesIndexer(MockIndexClient(), client, "kyc-rules", 3, batch_size=batch_size)
 
 
 # --- index schema -----------------------------------------------------------
@@ -40,7 +40,7 @@ def test_index_schema():
 
 
 def test_upload_sends_batches():
-    client = FakeSearchClient()
+    client = MockSearchClient()
     rules = [make_rule(f"KYC-ADR-00{i}") for i in range(1, 6)]
 
     count = make_indexer(client, batch_size=2).upload(rules, [[0.0] * 3] * 5)
@@ -50,7 +50,7 @@ def test_upload_sends_batches():
 
 
 def test_upload_failure_names_the_rules():
-    client = FakeSearchClient(fail_keys={"KYC-ADR-002"})
+    client = MockSearchClient(fail_keys={"KYC-ADR-002"})
     rules = [make_rule("KYC-ADR-001"), make_rule("KYC-ADR-002")]
 
     with pytest.raises(RuntimeError, match="KYC-ADR-002"):
@@ -59,13 +59,13 @@ def test_upload_failure_names_the_rules():
 
 def test_upload_rejects_mismatched_vectors():
     with pytest.raises(ValueError, match="2 rules but 1 vectors"):
-        make_indexer(FakeSearchClient()).upload(
+        make_indexer(MockSearchClient()).upload(
             [make_rule("KYC-ADR-001"), make_rule("KYC-ADR-002")], [[0.0] * 3]
         )
 
 
 def test_remove_stale_deletes_only_rules_not_in_file():
-    client = FakeSearchClient(results=[{"rule_id": "KYC-ADR-001"}, {"rule_id": "KYC-OLD-001"}])
+    client = MockSearchClient(results=[{"rule_id": "KYC-ADR-001"}, {"rule_id": "KYC-OLD-001"}])
 
     removed = make_indexer(client).remove_stale({"KYC-ADR-001"})
 
@@ -74,7 +74,7 @@ def test_remove_stale_deletes_only_rules_not_in_file():
 
 
 def test_remove_stale_does_nothing_when_index_matches_file():
-    client = FakeSearchClient(results=[{"rule_id": "KYC-ADR-001"}])
+    client = MockSearchClient(results=[{"rule_id": "KYC-ADR-001"}])
     assert make_indexer(client).remove_stale({"KYC-ADR-001"}) == []
     assert client.deleted == []
 
@@ -98,7 +98,7 @@ def test_build_filter_can_exclude_rules():
 
 
 def test_search_runs_hybrid_query_with_semantic_ranker():
-    client = FakeSearchClient(
+    client = MockSearchClient(
         results=[
             {
                 "rule_id": "KYC-ADR-001",
@@ -110,7 +110,7 @@ def test_search_runs_hybrid_query_with_semantic_ranker():
             }
         ]
     )
-    embedder = FakeEmbedder()
+    embedder = MockEmbedder()
 
     hits = RuleSearch(client, embedder).search(
         "how old can a utility bill be", DocumentType.ADDRESS_PROOF, top=3
@@ -131,7 +131,7 @@ def test_search_runs_hybrid_query_with_semantic_ranker():
 
 
 def test_search_without_semantic_score():
-    client = FakeSearchClient(
+    client = MockSearchClient(
         results=[
             {
                 "rule_id": "KYC-FRM-001",
@@ -142,7 +142,7 @@ def test_search_without_semantic_score():
             }
         ]
     )
-    hits = RuleSearch(client, FakeEmbedder()).search("signature")
+    hits = RuleSearch(client, MockEmbedder()).search("signature")
     assert hits[0].reranker_score is None
     assert client.search_calls[0]["filter"] is None
 
@@ -151,7 +151,7 @@ def test_search_without_semantic_score():
 
 
 def test_embedder_batches_and_keeps_order():
-    client = FakeOpenAIClient()
+    client = MockOpenAIClient()
     embedder = AzureOpenAIEmbedder(client, "text-embedding-3-large", 3072, batch_size=2)
 
     vectors = embedder.embed(["a", "bb", "ccc"])
