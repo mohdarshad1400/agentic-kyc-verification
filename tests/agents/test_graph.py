@@ -1,4 +1,4 @@
-"""End-to-end tests of the case graph. All document text is synthetic; LLMs are fakes."""
+"""End-to-end tests of the case graph. All document text is synthetic; LLMs are mocks."""
 
 import logging
 from datetime import date
@@ -12,7 +12,7 @@ from kyc_pipeline.agents.extraction import ExtractedField, ExtractionAgent, Extr
 from kyc_pipeline.agents.graph import build_graph, case_config, checkpoint_serializer
 from kyc_pipeline.agents.validation import RuleReviewOutput, ValidationAgent
 from kyc_pipeline.validation.models import Finding, Severity
-from tests.agents.fakes import SequenceLLM, doc
+from tests.agents.mocks import SequenceLLM, doc
 
 SUBMITTED = date(2026, 6, 15)
 

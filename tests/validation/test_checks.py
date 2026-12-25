@@ -12,7 +12,7 @@ from kyc_pipeline.validation.checks import (
     run_checks,
 )
 from kyc_pipeline.validation.models import Severity
-from tests.agents.fakes import doc
+from tests.agents.mocks import doc
 from tests.validation.helpers import SUBMITTED, address, clean_case, form, identity
 
 SAMPLE_RULES = Path(__file__).parents[2] / "sample_rules" / "kyc_rules.json"

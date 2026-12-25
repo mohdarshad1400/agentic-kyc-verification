@@ -1,4 +1,4 @@
-"""Fakes for the Azure clients, so tests run without Azure."""
+"""Mocks for the Azure clients, so tests run without Azure."""
 
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -10,7 +10,7 @@ class IndexingResult:
     succeeded: bool = True
 
 
-class FakeSearchClient:
+class MockSearchClient:
     def __init__(self, results: list[dict] | None = None, fail_keys: set[str] = frozenset()):
         self.results = results or []
         self.fail_keys = fail_keys
@@ -30,7 +30,7 @@ class FakeSearchClient:
         self.deleted.extend(documents)
 
 
-class FakeIndexClient:
+class MockIndexClient:
     def __init__(self):
         self.indexes = []
 
@@ -38,7 +38,7 @@ class FakeIndexClient:
         self.indexes.append(index)
 
 
-class FakeEmbedder:
+class MockEmbedder:
     """Returns a fixed-size vector per text and records what it was asked to embed."""
 
     def __init__(self, dimensions: int = 3):
@@ -50,7 +50,7 @@ class FakeEmbedder:
         return [[float(i)] * self.dimensions for i in range(len(texts))]
 
 
-class FakeOpenAIClient:
+class MockOpenAIClient:
     """Mimics client.embeddings.create; returns items out of order to test sorting."""
 
     def __init__(self):

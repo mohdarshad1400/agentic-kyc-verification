@@ -5,7 +5,7 @@ import pytest
 from kyc_pipeline.rules import __main__ as cli
 from kyc_pipeline.rules.loader import RuleFileError
 from kyc_pipeline.rules.pipeline import ingest_rules
-from tests.rules.fakes import FakeEmbedder
+from tests.rules.mocks import MockEmbedder
 
 
 class RecordingIndexer:
@@ -46,7 +46,7 @@ def write_rules(path, count: int = 2):
 
 def test_ingest_runs_steps_in_order(tmp_path):
     indexer = RecordingIndexer()
-    embedder = FakeEmbedder()
+    embedder = MockEmbedder()
 
     summary = ingest_rules(write_rules(tmp_path / "r.json"), embedder, indexer)
 
@@ -63,7 +63,7 @@ def test_broken_file_changes_nothing(tmp_path):
     indexer = RecordingIndexer()
 
     with pytest.raises(RuleFileError):
-        ingest_rules(path, FakeEmbedder(), indexer)
+        ingest_rules(path, MockEmbedder(), indexer)
 
     assert indexer.steps == []
 
@@ -72,7 +72,7 @@ def test_failed_upload_does_not_remove_old_rules(tmp_path):
     indexer = RecordingIndexer(fail_upload=True)
 
     with pytest.raises(RuntimeError):
-        ingest_rules(write_rules(tmp_path / "r.json"), FakeEmbedder(), indexer)
+        ingest_rules(write_rules(tmp_path / "r.json"), MockEmbedder(), indexer)
 
     assert "remove_stale" not in indexer.steps
 
@@ -80,7 +80,7 @@ def test_failed_upload_does_not_remove_old_rules(tmp_path):
 def test_cli_reports_bad_file(tmp_path, monkeypatch, capsys):
     path = tmp_path / "r.json"
     path.write_text("not json")
-    monkeypatch.setattr(cli.AzureOpenAIEmbedder, "from_settings", lambda s: FakeEmbedder())
+    monkeypatch.setattr(cli.AzureOpenAIEmbedder, "from_settings", lambda s: MockEmbedder())
     monkeypatch.setattr(cli.RulesIndexer, "from_settings", lambda s, d: RecordingIndexer())
 
     assert cli.main([str(path)]) == 1
@@ -88,7 +88,7 @@ def test_cli_reports_bad_file(tmp_path, monkeypatch, capsys):
 
 
 def test_cli_prints_summary(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(cli.AzureOpenAIEmbedder, "from_settings", lambda s: FakeEmbedder())
+    monkeypatch.setattr(cli.AzureOpenAIEmbedder, "from_settings", lambda s: MockEmbedder())
     monkeypatch.setattr(cli.RulesIndexer, "from_settings", lambda s, d: RecordingIndexer())
 
     assert cli.main([str(write_rules(tmp_path / "r.json"))]) == 0

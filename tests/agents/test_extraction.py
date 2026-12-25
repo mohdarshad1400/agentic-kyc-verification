@@ -8,7 +8,7 @@ from kyc_pipeline.agents.extraction import (
     value_in_text,
 )
 from kyc_pipeline.documents.models import DocumentType, IdentityProof
-from tests.agents.fakes import FORM_TEXT, ID_CARD_TEXT, UTILITY_BILL_TEXT, SequenceLLM, doc
+from tests.agents.mocks import FORM_TEXT, ID_CARD_TEXT, UTILITY_BILL_TEXT, SequenceLLM, doc
 
 
 def out(**pairs: str) -> ExtractionOutput:
