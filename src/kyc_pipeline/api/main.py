@@ -9,7 +9,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response
 
 from kyc_pipeline import __version__
-from kyc_pipeline.api.routes import health
+from kyc_pipeline.api.dependencies import get_case_service
+from kyc_pipeline.api.routes import cases, health
 from kyc_pipeline.config import get_settings
 from kyc_pipeline.core.logging import configure_logging, request_id_var
 
@@ -22,6 +23,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging(settings.log_level)
     logger.info("starting service", extra={"extra_fields": {"env": settings.environment}})
     yield
+    # Close the Postgres pool only if the case service was actually built.
+    if get_case_service.cache_info().currsize:
+        get_case_service().close()
     logger.info("shutting down service")
 
 
@@ -58,6 +62,7 @@ def create_app() -> FastAPI:
         return response
 
     app.include_router(health.router)
+    app.include_router(cases.router)
     return app
 
 
