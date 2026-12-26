@@ -1,0 +1,122 @@
+[
+  {
+    "rule_id": "KYC-ID-001",
+    "title": "Identity proof must show name, date of birth and ID number",
+    "text": "An identity proof is accepted only if the full name, date of birth and ID number can all be read. If any of them is missing or unreadable, the case goes to manual review.",
+    "applies_to": ["identity_proof"],
+    "category": "completeness",
+    "source": "Sample KYC policy (written for this repo)"
+  },
+  {
+    "rule_id": "KYC-ID-002",
+    "title": "Expired identity documents are not accepted",
+    "text": "If an identity document has an expiry date, it must be later than the date the case is submitted. An expired passport or driving licence is rejected and the customer is asked for a valid one.",
+    "applies_to": ["identity_proof"],
+    "category": "validity",
+    "source": "Sample KYC policy (written for this repo)"
+  },
+  {
+    "rule_id": "KYC-ID-003",
+    "title": "PAN number format",
+    "text": "A PAN number has 10 characters: five letters, then four digits, then one letter (for example ABCDE1234F). A PAN that does not follow this pattern is treated as misread and sent to manual review.",
+    "applies_to": ["identity_proof", "onboarding_form"],
+    "category": "format",
+    "source": "Sample KYC policy (written for this repo)"
+  },
+  {
+    "rule_id": "KYC-ID-004",
+    "title": "Aadhaar number format and masking",
+    "text": "An Aadhaar number has 12 digits. Only the last four digits may be stored or shown to reviewers; the rest must be masked.",
+    "applies_to": ["identity_proof", "onboarding_form"],
+    "category": "format",
+    "source": "Sample KYC policy (written for this repo)"
+  },
+  {
+    "rule_id": "KYC-ADR-001",
+    "title": "Address proof must be recent",
+    "text": "An address proof must be dated within the last 3 months before the case is submitted. An older utility bill or bank statement is not accepted.",
+    "applies_to": ["address_proof"],
+    "category": "validity",
+    "source": "Sample KYC policy (written for this repo)"
+  },
+  {
+    "rule_id": "KYC-ADR-002",
+    "title": "Accepted address proof documents",
+    "text": "Accepted address proofs are a utility bill (electricity, water, gas or landline), a bank statement, or a registered rent agreement. Other documents go to manual review.",
+    "applies_to": ["address_proof"],
+    "category": "document_kind",
+    "source": "Sample KYC policy (written for this repo)"
+  },
+  {
+    "rule_id": "KYC-ADR-003",
+    "title": "Name on address proof must match the identity proof",
+    "text": "The name on the address proof must match the name on the identity proof. Small differences such as initials or a missing middle name go to manual review instead of being rejected.",
+    "applies_to": ["address_proof", "identity_proof"],
+    "category": "cross_document",
+    "source": "Sample KYC policy (written for this repo)"
+  },
+  {
+    "rule_id": "KYC-ADR-004",
+    "title": "Address proof must show name, address and postal code",
+    "text": "An address proof is accepted only if the customer's name, the address and the postal code can all be read. If any of them is missing or unreadable, the case goes to manual review.",
+    "applies_to": ["address_proof"],
+    "category": "completeness",
+    "source": "Sample KYC policy (written for this repo)"
+  },
+  {
+    "rule_id": "KYC-FRM-001",
+    "title": "Onboarding form must be signed",
+    "text": "The customer onboarding form must carry the customer's signature. An unsigned form is returned to the customer.",
+    "applies_to": ["onboarding_form"],
+    "category": "completeness",
+    "source": "Sample KYC policy (written for this repo)"
+  },
+  {
+    "rule_id": "KYC-FRM-002",
+    "title": "Declared ID number must match the identity proof",
+    "text": "The ID number the customer writes on the onboarding form must be the same as the ID number on the identity proof, after removing spaces and dashes.",
+    "applies_to": ["onboarding_form", "identity_proof"],
+    "category": "cross_document",
+    "source": "Sample KYC policy (written for this repo)"
+  },
+  {
+    "rule_id": "KYC-FRM-003",
+    "title": "Date of birth must match across documents",
+    "text": "The date of birth on the onboarding form must be the same as the date of birth on the identity proof. Any difference goes to manual review.",
+    "applies_to": ["onboarding_form", "identity_proof"],
+    "category": "cross_document",
+    "source": "Sample KYC policy (written for this repo)"
+  },
+  {
+    "rule_id": "KYC-FRM-004",
+    "title": "Onboarding form must be filled in completely",
+    "text": "The onboarding form must show the customer's full name, date of birth, address and the ID number they are declaring. A form with any of these missing goes to manual review.",
+    "applies_to": ["onboarding_form"],
+    "category": "completeness",
+    "source": "Sample KYC policy (written for this repo)"
+  },
+  {
+    "rule_id": "KYC-GEN-001",
+    "title": "Minimum age for an individual account",
+    "text": "The customer must be at least 18 years old on the date the case is submitted, based on the date of birth on the identity proof.",
+    "applies_to": ["identity_proof", "onboarding_form"],
+    "category": "eligibility",
+    "source": "Sample KYC policy (written for this repo)"
+  },
+  {
+    "rule_id": "KYC-GEN-002",
+    "title": "Poor quality scans go to manual review",
+    "text": "If a document is blurry, cut off or has low OCR confidence, its fields are not trusted. The case goes to manual review, and the reviewer may ask for a clearer copy.",
+    "applies_to": ["identity_proof", "address_proof", "onboarding_form"],
+    "category": "quality",
+    "source": "Sample KYC policy (written for this repo)"
+  },
+  {
+    "rule_id": "KYC-GEN-003",
+    "title": "A case needs all three documents",
+    "text": "Every case needs one identity proof, one address proof and the onboarding form. A case with a missing document, or with a document whose type cannot be identified, goes to manual review.",
+    "applies_to": ["identity_proof", "address_proof", "onboarding_form"],
+    "category": "completeness",
+    "source": "Sample KYC policy (written for this repo)"
+  }
+]
