@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kyc-pipeline"
-version = "0.1.0"
+version = "1.0.0"
 description = "Multi-agent KYC document verification with LangGraph and Azure AI services"
 readme = "README.md"
 requires-python = ">=3.11"

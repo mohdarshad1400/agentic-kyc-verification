@@ -9,7 +9,9 @@ human reviewer.
 > The original code is proprietary, so this version is written from scratch. It uses
 > synthetic sample documents only; no real identity documents are used or stored.
 
-**Status:** 🚧 In progress: agents, case graph with human review, API, Postgres case storage and MCP tools are done; first release coming next.
+**Status:** v1.0.0. Tested with mocked LLM and Azure clients (170 tests, including Postgres
+integration tests in CI). Not yet run end to end against live Azure services; see
+[Known limitations](#known-limitations).
 
 ## Architecture
 
@@ -211,6 +213,20 @@ Example client config:
   }
 }
 ```
+
+## Known limitations
+
+- **Not run against live Azure.** The agents, rule search and OCR are tested with mocked clients
+  and synthetic text. There are no accuracy numbers in this repo because none have been measured
+  on this rebuild.
+- **Thresholds are starting values.** The OCR confidence cut-off (0.80) and the rules per
+  document type (5) are not tuned; they should be set from real scans and reviewer decisions.
+- **No authentication.** The API trusts the reviewer name in the request body. A real deployment
+  puts it behind the company login.
+- **Sample policy.** `sample_rules/kyc_rules.json` was written for this repo to show the
+  pipeline. It is not a regulator's text.
+- **One document of each type** is compared across documents; extra documents of the same type
+  are checked on their own but not cross-matched.
 
 ## Tech stack
 
